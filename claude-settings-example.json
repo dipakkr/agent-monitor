@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "PreToolCall": [
+      {
+        "matcher": "Bash|Read|Write|Edit",
+        "hooks": [
+          "python3 /Users/deepak/hq/agent-monitor/hooks/monitor_hook.py"
+        ]
+      }
+    ]
+  }
+}
