@@ -16,13 +16,12 @@
 
         /* Log rows */
         .log-row {
-            border-left: 3px solid transparent;
+            border-left: 2px solid transparent;
             cursor: pointer;
-            transition: all 0.15s ease;
+            transition: all 0.1s ease;
         }
         .log-row:hover {
             background: #f8fafc;
-            transform: translateX(2px);
         }
         .log-row.critical { border-left-color: #dc2626; }
         .log-row.high { border-left-color: #f97316; }
@@ -49,6 +48,9 @@
         .agent-claude { background: #eff6ff; color: #2563eb; }
         .agent-gemini { background: #fdf4ff; color: #c026d3; }
         .agent-openai { background: #f0fdf4; color: #16a34a; }
+        .agent-cursor { background: #fef3c7; color: #d97706; }
+        .agent-antigravity { background: #e0e7ff; color: #4f46e5; }
+        .agent-windsurf { background: #f0fdfa; color: #0d9488; }
         .agent-other { background: #f8fafc; color: #64748b; }
 
         /* Animations */
@@ -72,24 +74,24 @@
         .timeline-group::before {
             content: '';
             position: absolute;
-            left: 6px;
-            top: 24px;
+            left: 3px;
+            top: 20px;
             bottom: 0;
-            width: 2px;
+            width: 1px;
             background: #e2e8f0;
         }
         .timeline-dot {
-            width: 14px;
-            height: 14px;
+            width: 8px;
+            height: 8px;
             border-radius: 50%;
-            border: 2px solid white;
-            box-shadow: 0 0 0 2px #e2e8f0;
+            border: 1px solid white;
+            box-shadow: 0 0 0 1px #e2e8f0;
             z-index: 1;
         }
-        .timeline-dot.critical { background: #dc2626; box-shadow: 0 0 0 2px #fecaca; }
-        .timeline-dot.high { background: #f97316; box-shadow: 0 0 0 2px #fed7aa; }
-        .timeline-dot.medium { background: #eab308; box-shadow: 0 0 0 2px #fef08a; }
-        .timeline-dot.low { background: #94a3b8; box-shadow: 0 0 0 2px #e2e8f0; }
+        .timeline-dot.critical { background: #dc2626; box-shadow: 0 0 0 1px #fecaca; }
+        .timeline-dot.high { background: #f97316; box-shadow: 0 0 0 1px #fed7aa; }
+        .timeline-dot.medium { background: #eab308; box-shadow: 0 0 0 1px #fef08a; }
+        .timeline-dot.low { background: #94a3b8; box-shadow: 0 0 0 1px #e2e8f0; }
 
         /* Modal */
         .modal-overlay { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); }
@@ -225,11 +227,11 @@
                             <span class="badge badge-high">High</span>
                         </label>
                         <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer">
-                            <input type="checkbox" class="risk-filter rounded text-yellow-500 focus:ring-yellow-500" value="medium" checked>
+                            <input type="checkbox" class="risk-filter rounded text-yellow-500 focus:ring-yellow-500" value="medium">
                             <span class="badge badge-medium">Medium</span>
                         </label>
                         <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer">
-                            <input type="checkbox" class="risk-filter rounded text-slate-400 focus:ring-slate-400" value="low" checked>
+                            <input type="checkbox" class="risk-filter rounded text-slate-400 focus:ring-slate-400" value="low">
                             <span class="badge badge-low">Low</span>
                         </label>
                     </div>
@@ -247,6 +249,14 @@
                             <span class="badge agent-claude">Claude</span>
                         </label>
                         <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" class="agent-filter rounded" value="cursor" checked>
+                            <span class="badge agent-cursor">Cursor</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" class="agent-filter rounded" value="antigravity" checked>
+                            <span class="badge agent-antigravity">Antigravity</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer">
                             <input type="checkbox" class="agent-filter rounded" value="gemini" checked>
                             <span class="badge agent-gemini">Gemini</span>
                         </label>
@@ -255,16 +265,32 @@
                             <span class="badge agent-openai">OpenAI</span>
                         </label>
                         <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" class="agent-filter rounded" value="windsurf" checked>
+                            <span class="badge agent-windsurf">Windsurf</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer">
                             <input type="checkbox" class="agent-filter rounded" value="other" checked>
                             <span class="badge agent-other">Other</span>
                         </label>
                     </div>
                 </div>
 
+                <!-- Repositories -->
+                <div>
+                    <button onclick="toggleFilter('repo')" class="flex items-center justify-between w-full text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
+                        <span>Repository</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div id="repo-filters" class="space-y-1 max-h-32 overflow-y-auto"></div>
+                </div>
+
                 <!-- Tools -->
                 <div>
-                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Tools</div>
-                    <div id="tool-filters" class="space-y-1"></div>
+                    <button onclick="toggleFilter('tool')" class="flex items-center justify-between w-full text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
+                        <span>Tools</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div id="tool-filters" class="space-y-1 max-h-32 overflow-y-auto"></div>
                 </div>
             </div>
 
@@ -323,7 +349,7 @@
 
             <!-- Events -->
             <div id="events-container" class="flex-1 overflow-y-auto bg-white">
-                <div id="events-list" class="p-6"></div>
+                <div id="events-list" class="p-3"></div>
             </div>
         </main>
 
@@ -333,9 +359,12 @@
                 <h3 class="font-semibold text-slate-900 mb-3">Activity</h3>
                 <div class="h-32"><canvas id="activityChart"></canvas></div>
             </div>
-            <div class="p-4 border-b border-slate-100 flex-1 overflow-y-auto">
-                <h3 class="font-semibold text-slate-900 mb-3">Repositories</h3>
-                <div id="repos-list" class="space-y-2"></div>
+            <div class="p-3 border-b border-slate-100 flex-1 overflow-y-auto">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="font-semibold text-slate-900 text-sm">Repositories</h3>
+                    <span class="text-xs text-slate-400">Click to filter</span>
+                </div>
+                <div id="repos-list" class="space-y-1"></div>
             </div>
             <div class="p-4 bg-slate-50">
                 <h3 class="font-semibold text-slate-900 mb-2 text-sm">Risk Legend</h3>
@@ -356,6 +385,8 @@
         let pendingApprovals = [];
         let activityChart = null;
         let tools = new Set();
+        let repos = new Set();
+        let selectedRepo = null;  // For single repo filter from right panel
         let currentView = 'timeline';
 
         // Utilities
@@ -363,8 +394,8 @@
         function formatDate(ts) { return new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' }); }
         function truncate(t, l = 80) { return t?.length > l ? t.substring(0, l) + '...' : t || ''; }
         function shortPath(p) { if (!p) return ''; const a = p.split('/'); return a.length > 2 ? a.slice(-2).join('/') : p; }
-        function getAgent(t) { if (!t) return 'other'; const l = t.toLowerCase(); if (l.includes('claude')) return 'claude'; if (l.includes('gemini')) return 'gemini'; if (l.includes('openai') || l.includes('gpt')) return 'openai'; return 'other'; }
-        function getAgentLabel(t) { const a = getAgent(t); return { claude: 'Claude', gemini: 'Gemini', openai: 'OpenAI', other: t || 'Agent' }[a]; }
+        function getAgent(t) { if (!t) return 'other'; const l = t.toLowerCase(); if (l.includes('claude')) return 'claude'; if (l.includes('gemini')) return 'gemini'; if (l.includes('openai') || l.includes('gpt')) return 'openai'; if (l.includes('cursor')) return 'cursor'; if (l.includes('antigravity')) return 'antigravity'; if (l.includes('windsurf')) return 'windsurf'; return 'other'; }
+        function getAgentLabel(t) { const a = getAgent(t); return { claude: 'Claude', gemini: 'Gemini', openai: 'OpenAI', cursor: 'Cursor', antigravity: 'Antigravity', windsurf: 'Windsurf', other: t || 'Agent' }[a]; }
 
         // Toast notifications
         function showToast(message, type = 'success') {
@@ -389,40 +420,36 @@
             renderEvents();
         }
 
-        // Render timeline view
+        // Render timeline view (compact)
         function renderTimelineEvent(e, idx, isFirst) {
             const ctx = e.repo_name || shortPath(e.working_dir);
             return `
-                <div class="flex items-start space-x-4 ${isFirst ? '' : 'mt-4'}">
-                    <div class="timeline-dot ${e.risk_level} flex-shrink-0 mt-1"></div>
-                    <div class="flex-1 log-row ${e.risk_level} bg-white rounded-lg border border-slate-100 p-3 hover:border-slate-200 hover:shadow-sm" onclick="openModal(${idx})">
-                        <div class="flex items-center justify-between mb-2">
-                            <div class="flex items-center space-x-2">
-                                <span class="badge badge-${e.risk_level}">${e.risk_level}</span>
-                                <span class="font-medium text-slate-900">${e.tool_name}</span>
-                                <span class="badge agent-${getAgent(e.agent_type)}">${getAgentLabel(e.agent_type)}</span>
-                                ${ctx ? `<span class="text-xs text-violet-600 bg-violet-50 px-2 py-0.5 rounded">${ctx}</span>` : ''}
-                            </div>
-                            <span class="text-xs text-slate-400">${formatTime(e.timestamp)}</span>
+                <div class="flex items-center space-x-2 ${isFirst ? '' : 'mt-1'}">
+                    <div class="timeline-dot ${e.risk_level} flex-shrink-0" style="width:8px;height:8px;"></div>
+                    <div class="flex-1 log-row ${e.risk_level} bg-white rounded border border-slate-100 px-2 py-1.5 hover:border-slate-200 text-xs" onclick="openModal(${idx})">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-slate-400 mono w-12">${formatTime(e.timestamp)}</span>
+                            <span class="badge badge-${e.risk_level}" style="font-size:9px;padding:1px 4px;">${e.risk_level.slice(0,4)}</span>
+                            <span class="badge agent-${getAgent(e.agent_type)}" style="font-size:9px;padding:1px 4px;">${getAgent(e.agent_type).slice(0,6)}</span>
+                            <span class="font-medium text-slate-700 w-12">${e.tool_name}</span>
+                            <span class="mono text-slate-500 flex-1 truncate">${truncate(e.tool_input, 80)}</span>
+                            ${ctx ? `<span class="text-violet-600 bg-violet-50 px-1 rounded">${truncate(ctx, 15)}</span>` : ''}
                         </div>
-                        <div class="mono text-sm text-slate-600 break-all">${truncate(e.tool_input, 120)}</div>
-                        ${e.risk_reasons?.length ? `<div class="mt-2 text-xs text-slate-500">${e.risk_reasons[0]}</div>` : ''}
                     </div>
                 </div>
             `;
         }
 
-        // Render compact view
+        // Render compact view (ultra-compact table rows)
         function renderCompactEvent(e, idx) {
             const ctx = e.repo_name || shortPath(e.working_dir);
             return `
-                <div class="log-row ${e.risk_level} px-4 py-2 flex items-center space-x-3 text-sm border-b border-slate-50" onclick="openModal(${idx})">
-                    <span class="mono text-xs text-slate-400 w-16">${formatTime(e.timestamp)}</span>
-                    <span class="badge badge-${e.risk_level} w-16 text-center">${e.risk_level.slice(0,4)}</span>
-                    <span class="badge agent-${getAgent(e.agent_type)} w-16 text-center">${getAgent(e.agent_type)}</span>
-                    <span class="mono text-violet-600 font-medium w-14">${e.tool_name}</span>
-                    ${ctx ? `<span class="text-xs text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">${truncate(ctx, 12)}</span>` : ''}
-                    <span class="mono text-slate-600 flex-1 truncate">${truncate(e.tool_input, 60)}</span>
+                <div class="log-row ${e.risk_level} px-2 py-1 flex items-center space-x-2 text-xs border-b border-slate-50 hover:bg-slate-50" onclick="openModal(${idx})">
+                    <span class="mono text-slate-400 w-14">${formatTime(e.timestamp)}</span>
+                    <span class="badge badge-${e.risk_level}" style="font-size:9px;padding:1px 3px;">${e.risk_level.slice(0,4)}</span>
+                    <span class="badge agent-${getAgent(e.agent_type)}" style="font-size:9px;padding:1px 3px;">${getAgent(e.agent_type).slice(0,5)}</span>
+                    <span class="mono text-violet-600 font-medium w-10">${e.tool_name.slice(0,5)}</span>
+                    <span class="mono text-slate-600 flex-1 truncate">${truncate(e.tool_input, 70)}</span>
                 </div>
             `;
         }
@@ -450,7 +477,7 @@
                     const date = formatDate(e.timestamp);
                     if (date !== lastDate) {
                         if (lastDate) html += '</div>';
-                        html += `<div class="timeline-group mb-6"><div class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4 pl-7">${date}</div>`;
+                        html += `<div class="timeline-group mb-3"><div class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2 pl-3">${date}</div>`;
                         lastDate = date;
                     }
                     html += renderTimelineEvent(e, idx, idx === 0);
@@ -496,16 +523,28 @@
             const risks = [...document.querySelectorAll('.risk-filter:checked')].map(c => c.value);
             const agents = [...document.querySelectorAll('.agent-filter:checked')].map(c => c.value);
             const toolFilters = [...document.querySelectorAll('.tool-filter:checked')].map(c => c.value);
+            const repoFilters = [...document.querySelectorAll('.repo-filter:checked')].map(c => c.value);
 
             filteredEvents = allEvents.filter(e => {
                 if (search && !JSON.stringify(e).toLowerCase().includes(search)) return false;
                 if (!risks.includes(e.risk_level)) return false;
                 if (!agents.includes(getAgent(e.agent_type))) return false;
                 if (toolFilters.length > 0 && !toolFilters.includes(e.tool_name)) return false;
+                // Repo filter
+                const eventRepo = e.repo_name || shortPath(e.working_dir) || 'unknown';
+                if (repoFilters.length > 0 && !repoFilters.includes(eventRepo)) return false;
+                // Single repo selection from right panel
+                if (selectedRepo && eventRepo !== selectedRepo) return false;
                 return true;
             });
 
             renderEvents();
+        }
+
+        function clearRepoSelection() {
+            selectedRepo = null;
+            document.querySelectorAll('.repo-item').forEach(el => el.classList.remove('ring-2', 'ring-violet-500'));
+            applyFilters();
         }
 
         function toggleFilter(id) {
@@ -619,6 +658,7 @@
             allEvents = await r.json();
             allEvents.forEach(e => tools.add(e.tool_name));
             updateToolFilters();
+            updateRepoFilters();
             applyFilters();
             updateChart();
             updateRepos();
@@ -643,32 +683,85 @@
         function updateToolFilters() {
             const el = document.getElementById('tool-filters');
             el.innerHTML = [...tools].sort().map(t => `
-                <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer">
+                <label class="flex items-center space-x-2 p-1 rounded hover:bg-slate-50 cursor-pointer text-xs">
                     <input type="checkbox" class="tool-filter rounded" value="${t}" checked onchange="applyFilters()">
-                    <span class="mono text-sm text-slate-700">${t}</span>
+                    <span class="mono text-slate-700">${t}</span>
                 </label>
             `).join('');
         }
 
-        function updateRepos() {
-            const repos = {};
+        function updateRepoFilters() {
+            const repoData = {};
             allEvents.forEach(e => {
                 const k = e.repo_name || shortPath(e.working_dir) || 'unknown';
-                if (!repos[k]) repos[k] = { count: 0, risky: 0 };
-                repos[k].count++;
-                if (['high', 'critical'].includes(e.risk_level)) repos[k].risky++;
+                repos.add(k);
+                if (!repoData[k]) repoData[k] = { count: 0, risky: 0 };
+                repoData[k].count++;
+                if (['high', 'critical'].includes(e.risk_level)) repoData[k].risky++;
+            });
+
+            const el = document.getElementById('repo-filters');
+            const sorted = [...repos].sort((a, b) => (repoData[b]?.count || 0) - (repoData[a]?.count || 0));
+            el.innerHTML = sorted.map(r => {
+                const data = repoData[r] || { count: 0, risky: 0 };
+                return `
+                <label class="flex items-center space-x-2 p-1 rounded hover:bg-slate-50 cursor-pointer text-xs">
+                    <input type="checkbox" class="repo-filter rounded" value="${r}" checked onchange="applyFilters()">
+                    <span class="mono text-slate-700 flex-1 truncate">${truncate(r, 18)}</span>
+                    ${data.risky > 0 ? `<span class="text-red-500 font-medium">${data.risky}</span>` : ''}
+                    <span class="text-slate-400">${data.count}</span>
+                </label>
+            `}).join('');
+        }
+
+        function selectRepo(repoName) {
+            if (selectedRepo === repoName) {
+                clearRepoSelection();
+            } else {
+                selectedRepo = repoName;
+                document.querySelectorAll('.repo-item').forEach(el => {
+                    if (el.dataset.repo === repoName) {
+                        el.classList.add('ring-2', 'ring-violet-500', 'bg-violet-50');
+                    } else {
+                        el.classList.remove('ring-2', 'ring-violet-500', 'bg-violet-50');
+                    }
+                });
+                applyFilters();
+            }
+        }
+
+        function updateRepos() {
+            const repoData = {};
+            allEvents.forEach(e => {
+                const k = e.repo_name || shortPath(e.working_dir) || 'unknown';
+                if (!repoData[k]) repoData[k] = { count: 0, risky: 0 };
+                repoData[k].count++;
+                if (['high', 'critical'].includes(e.risk_level)) repoData[k].risky++;
             });
             const el = document.getElementById('repos-list');
-            const entries = Object.entries(repos).sort((a, b) => b[1].count - a[1].count).slice(0, 6);
-            el.innerHTML = entries.map(([n, d]) => `
-                <div class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50">
-                    <span class="mono text-sm text-slate-700 truncate">${truncate(n, 20)}</span>
-                    <div class="flex items-center space-x-2">
-                        ${d.risky > 0 ? `<span class="text-xs text-red-500 font-medium">${d.risky}</span>` : ''}
+            const entries = Object.entries(repoData).sort((a, b) => b[1].count - a[1].count).slice(0, 8);
+
+            let html = '';
+            if (selectedRepo) {
+                html += `<button onclick="clearRepoSelection()" class="w-full text-xs text-violet-600 hover:text-violet-800 mb-2 text-left">Clear filter</button>`;
+            }
+            html += entries.map(([n, d]) => `
+                <div class="repo-item flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-50 cursor-pointer transition-all ${selectedRepo === n ? 'ring-2 ring-violet-500 bg-violet-50' : ''}"
+                     data-repo="${n}" onclick="selectRepo('${n}')">
+                    <div class="flex items-center space-x-2 flex-1 min-w-0">
+                        <svg class="w-3 h-3 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                        </svg>
+                        <span class="mono text-xs text-slate-700 truncate">${truncate(n, 18)}</span>
+                    </div>
+                    <div class="flex items-center space-x-1.5 flex-shrink-0">
+                        ${d.risky > 0 ? `<span class="text-xs text-red-500 font-medium bg-red-50 px-1 rounded">${d.risky}</span>` : ''}
                         <span class="text-xs text-slate-400">${d.count}</span>
                     </div>
                 </div>
-            `).join('') || '<div class="text-sm text-slate-400">No repos yet</div>';
+            `).join('');
+
+            el.innerHTML = html || '<div class="text-xs text-slate-400">No repos yet</div>';
         }
 
         function updateChart() {

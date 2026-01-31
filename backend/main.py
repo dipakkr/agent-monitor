@@ -53,9 +53,25 @@ def init_db():
             user TEXT,
             approval_status TEXT DEFAULT 'auto_approved',
             approved_at TEXT,
-            approved_by TEXT
+            approved_by TEXT,
+            org_id TEXT,
+            team_id TEXT,
+            metadata TEXT
         )
     """)
+    # Add columns if they don't exist (for existing databases)
+    try:
+        conn.execute("ALTER TABLE events ADD COLUMN org_id TEXT")
+    except:
+        pass
+    try:
+        conn.execute("ALTER TABLE events ADD COLUMN team_id TEXT")
+    except:
+        pass
+    try:
+        conn.execute("ALTER TABLE events ADD COLUMN metadata TEXT")
+    except:
+        pass
     conn.execute("""
         CREATE TABLE IF NOT EXISTS alerts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -215,6 +231,10 @@ class AgentEvent(BaseModel):
     branch: Optional[str] = None
     user: Optional[str] = None
     require_approval: bool = False  # If true, wait for approval
+    # Organization fields for multi-tenant support
+    org_id: Optional[str] = None
+    team_id: Optional[str] = None
+    metadata: Optional[dict] = None  # Arbitrary metadata
 
 
 class EventResponse(BaseModel):
@@ -272,12 +292,13 @@ async def log_event(event: AgentEvent):
     conn = get_db()
     cursor = conn.execute(
         """
-        INSERT INTO events (timestamp, session_id, tool_name, tool_input, risk_level, risk_reasons, blocked, agent_type, working_dir, repo_name, branch, user, approval_status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO events (timestamp, session_id, tool_name, tool_input, risk_level, risk_reasons, blocked, agent_type, working_dir, repo_name, branch, user, approval_status, org_id, team_id, metadata)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (timestamp, event.session_id, event.tool_name, event.tool_input,
          risk_level, json.dumps(risk_reasons), int(blocked), event.agent_type,
-         event.working_dir, event.repo_name, event.branch, event.user, approval_status)
+         event.working_dir, event.repo_name, event.branch, event.user, approval_status,
+         event.org_id, event.team_id, json.dumps(event.metadata) if event.metadata else None)
     )
     event_id = cursor.lastrowid
 
