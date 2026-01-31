@@ -6,333 +6,344 @@
     <title>Agent Monitor</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', system-ui, sans-serif; font-size: 12px; }
+        * { font-family: 'Inter', system-ui, sans-serif; }
         .mono { font-family: 'JetBrains Mono', monospace; }
 
-        .log-row { border-left: 2px solid transparent; }
-        .log-row.critical { border-left-color: #dc2626; background: #fef2f2; }
-        .log-row.high { border-left-color: #ea580c; background: #fff7ed; }
-        .log-row.medium { border-left-color: #d97706; background: #fffbeb; }
-        .log-row.low { border-left-color: #e5e7eb; }
-        .log-row:hover { background: #f3f4f6; }
+        /* Smooth transitions */
+        * { transition: background-color 0.15s, border-color 0.15s, opacity 0.15s; }
 
-        .badge { padding: 1px 4px; border-radius: 3px; font-size: 9px; font-weight: 600; text-transform: uppercase; }
-        .badge-critical { background: #dc2626; color: white; }
-        .badge-high { background: #ea580c; color: white; }
-        .badge-medium { background: #d97706; color: white; }
-        .badge-low { background: #e5e7eb; color: #4b5563; }
-        .badge-pending { background: #fbbf24; color: #78350f; animation: pulse 1s infinite; }
-        .badge-approved { background: #22c55e; color: white; }
-        .badge-denied { background: #ef4444; color: white; }
-
-        .agent-badge { font-size: 9px; padding: 1px 5px; border-radius: 3px; font-weight: 500; }
-        .agent-claude { background: #dbeafe; color: #1d4ed8; }
-        .agent-gemini { background: #fce7f3; color: #be185d; }
-        .agent-openai { background: #d1fae5; color: #047857; }
-        .agent-mcp { background: #f3e8ff; color: #7c3aed; }
-        .agent-other { background: #f3f4f6; color: #4b5563; }
-
-        .pulse { animation: pulse 2s infinite; }
-        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
-
-        ::-webkit-scrollbar { width: 5px; }
-        ::-webkit-scrollbar-track { background: #f1f1f1; }
-        ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
-
-        .approval-card {
-            animation: slideIn 0.3s ease;
+        /* Log rows */
+        .log-row {
+            border-left: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.15s ease;
         }
-        @keyframes slideIn {
-            from { opacity: 0; transform: translateY(-10px); }
-            to { opacity: 1; transform: translateY(0); }
+        .log-row:hover {
+            background: #f8fafc;
+            transform: translateX(2px);
         }
+        .log-row.critical { border-left-color: #dc2626; }
+        .log-row.high { border-left-color: #f97316; }
+        .log-row.medium { border-left-color: #eab308; }
+        .log-row.low { border-left-color: #e2e8f0; }
 
-        select { font-size: 10px; }
+        /* Badges */
+        .badge {
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.025em;
+        }
+        .badge-critical { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        .badge-high { background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; }
+        .badge-medium { background: #fefce8; color: #ca8a04; border: 1px solid #fef08a; }
+        .badge-low { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
+        .badge-pending { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; animation: pulse 2s infinite; }
+        .badge-approved { background: #dcfce7; color: #16a34a; border: 1px solid #bbf7d0; }
+        .badge-denied { background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; }
 
-        .modal-overlay {
-            background: rgba(0,0,0,0.5);
-            backdrop-filter: blur(2px);
+        /* Agent badges */
+        .agent-claude { background: #eff6ff; color: #2563eb; }
+        .agent-gemini { background: #fdf4ff; color: #c026d3; }
+        .agent-openai { background: #f0fdf4; color: #16a34a; }
+        .agent-other { background: #f8fafc; color: #64748b; }
+
+        /* Animations */
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .animate-slideDown { animation: slideDown 0.2s ease; }
+        .animate-slideUp { animation: slideUp 0.2s ease; }
+        .animate-fadeIn { animation: fadeIn 0.2s ease; }
+
+        /* Toast */
+        .toast {
+            animation: slideUp 0.3s ease, fadeOut 0.3s ease 2.7s forwards;
         }
-        .modal-content {
-            animation: modalIn 0.2s ease;
+        @keyframes fadeOut { to { opacity: 0; transform: translateY(-10px); } }
+
+        /* Timeline */
+        .timeline-group { position: relative; }
+        .timeline-group::before {
+            content: '';
+            position: absolute;
+            left: 6px;
+            top: 24px;
+            bottom: 0;
+            width: 2px;
+            background: #e2e8f0;
         }
-        @keyframes modalIn {
-            from { opacity: 0; transform: scale(0.95); }
-            to { opacity: 1; transform: scale(1); }
+        .timeline-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 0 0 2px #e2e8f0;
+            z-index: 1;
         }
-        .log-row { cursor: pointer; }
+        .timeline-dot.critical { background: #dc2626; box-shadow: 0 0 0 2px #fecaca; }
+        .timeline-dot.high { background: #f97316; box-shadow: 0 0 0 2px #fed7aa; }
+        .timeline-dot.medium { background: #eab308; box-shadow: 0 0 0 2px #fef08a; }
+        .timeline-dot.low { background: #94a3b8; box-shadow: 0 0 0 2px #e2e8f0; }
+
+        /* Modal */
+        .modal-overlay { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); }
+        .modal-content { animation: slideUp 0.25s ease; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Focus mode */
+        .filter-collapsed .filter-content { display: none; }
     </style>
 </head>
-<body class="bg-gray-100 text-gray-900 min-h-screen">
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[200] space-y-2"></div>
+
     <!-- Detail Modal -->
     <div id="detail-modal" class="fixed inset-0 z-[100] hidden">
         <div class="modal-overlay absolute inset-0" onclick="closeModal()"></div>
-        <div class="absolute inset-4 md:inset-10 lg:inset-20 flex items-center justify-center">
-            <div class="modal-content bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-full overflow-hidden flex flex-col">
-                <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-gray-50">
-                    <div class="flex items-center space-x-2">
+        <div class="absolute inset-4 md:inset-8 lg:inset-16 flex items-center justify-center pointer-events-none">
+            <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-full overflow-hidden flex flex-col pointer-events-auto">
+                <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+                    <div class="flex items-center space-x-3">
                         <span id="modal-risk-badge"></span>
                         <span id="modal-status-badge"></span>
-                        <span class="font-semibold text-gray-900" id="modal-tool"></span>
+                        <span class="font-semibold text-slate-900 text-lg" id="modal-tool"></span>
                     </div>
-                    <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+                    <button onclick="closeModal()" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
                 </div>
-                <div class="p-4 overflow-y-auto flex-1 space-y-4">
-                    <!-- Command/Input -->
+                <div class="p-5 overflow-y-auto flex-1 space-y-5">
                     <div>
-                        <label class="text-[10px] font-medium text-gray-500 uppercase">Command / Input</label>
-                        <div id="modal-input" class="mt-1 mono text-sm bg-gray-900 text-green-400 p-3 rounded-lg overflow-x-auto whitespace-pre-wrap break-all"></div>
+                        <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Command</label>
+                        <div id="modal-input" class="mt-2 mono text-sm bg-slate-900 text-emerald-400 p-4 rounded-xl overflow-x-auto whitespace-pre-wrap break-all"></div>
                     </div>
-
-                    <!-- Risk Reasons -->
                     <div id="modal-reasons-section">
-                        <label class="text-[10px] font-medium text-gray-500 uppercase">Security Flags</label>
-                        <div id="modal-reasons" class="mt-1 space-y-1"></div>
+                        <label class="text-xs font-medium text-slate-400 uppercase tracking-wide">Security Flags</label>
+                        <div id="modal-reasons" class="mt-2 space-y-2"></div>
                     </div>
-
-                    <!-- Details Grid -->
-                    <div class="grid grid-cols-2 gap-4">
-                        <div>
-                            <label class="text-[10px] font-medium text-gray-500 uppercase">Timestamp</label>
-                            <div id="modal-timestamp" class="mt-1 text-sm text-gray-700"></div>
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div class="bg-slate-50 rounded-lg p-3">
+                            <label class="text-xs text-slate-400">Timestamp</label>
+                            <div id="modal-timestamp" class="font-medium text-slate-700 mt-1"></div>
                         </div>
-                        <div>
-                            <label class="text-[10px] font-medium text-gray-500 uppercase">Agent</label>
+                        <div class="bg-slate-50 rounded-lg p-3">
+                            <label class="text-xs text-slate-400">Agent</label>
                             <div id="modal-agent" class="mt-1"></div>
                         </div>
-                        <div>
-                            <label class="text-[10px] font-medium text-gray-500 uppercase">Repository</label>
-                            <div id="modal-repo" class="mt-1 text-sm text-gray-700 mono"></div>
+                        <div class="bg-slate-50 rounded-lg p-3">
+                            <label class="text-xs text-slate-400">Repository</label>
+                            <div id="modal-repo" class="font-medium text-slate-700 mono mt-1"></div>
                         </div>
-                        <div>
-                            <label class="text-[10px] font-medium text-gray-500 uppercase">Branch</label>
-                            <div id="modal-branch" class="mt-1 text-sm text-gray-700 mono"></div>
-                        </div>
-                        <div>
-                            <label class="text-[10px] font-medium text-gray-500 uppercase">Working Directory</label>
-                            <div id="modal-workdir" class="mt-1 text-sm text-gray-700 mono break-all"></div>
-                        </div>
-                        <div>
-                            <label class="text-[10px] font-medium text-gray-500 uppercase">User</label>
-                            <div id="modal-user" class="mt-1 text-sm text-gray-700"></div>
-                        </div>
-                        <div>
-                            <label class="text-[10px] font-medium text-gray-500 uppercase">Session ID</label>
-                            <div id="modal-session" class="mt-1 text-sm text-gray-700 mono"></div>
-                        </div>
-                        <div>
-                            <label class="text-[10px] font-medium text-gray-500 uppercase">Event ID</label>
-                            <div id="modal-id" class="mt-1 text-sm text-gray-700 mono"></div>
+                        <div class="bg-slate-50 rounded-lg p-3">
+                            <label class="text-xs text-slate-400">Working Directory</label>
+                            <div id="modal-workdir" class="font-medium text-slate-700 mono mt-1 text-xs break-all"></div>
                         </div>
                     </div>
-                </div>
-                <div class="px-4 py-3 border-t border-gray-200 bg-gray-50 flex justify-end space-x-2">
-                    <button onclick="closeModal()" class="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800">Close</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Header -->
-    <header class="bg-white border-b border-gray-200 px-3 py-1.5 sticky top-0 z-50">
-        <div class="flex items-center justify-between">
-            <div class="flex items-center space-x-2">
-                <span class="text-sm">🛡️</span>
-                <span class="font-semibold text-gray-900 text-sm">Agent Monitor</span>
-                <div class="flex items-center space-x-1 bg-green-50 px-1.5 py-0.5 rounded-full">
-                    <div class="w-1.5 h-1.5 rounded-full bg-green-500 pulse"></div>
-                    <span class="text-[10px] text-green-700">Live</span>
+    <!-- Main Layout -->
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-white border-r border-slate-200 flex flex-col">
+            <!-- Logo -->
+            <div class="p-4 border-b border-slate-100">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-violet-500 to-purple-600 rounded-xl flex items-center justify-center">
+                        <span class="text-white text-lg">🛡️</span>
+                    </div>
+                    <div>
+                        <div class="font-bold text-slate-900">Agent Monitor</div>
+                        <div class="text-xs text-slate-400 flex items-center">
+                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1.5 animate-pulse"></span>
+                            Monitoring active
+                        </div>
+                    </div>
                 </div>
             </div>
 
             <!-- Stats -->
-            <div class="flex items-center space-x-3 text-xs">
-                <div class="flex items-center space-x-1">
-                    <span class="text-gray-400">Events:</span>
-                    <span id="stat-total" class="font-semibold">0</span>
-                </div>
-                <div id="pending-stat" class="flex items-center space-x-1 hidden">
-                    <span class="w-1.5 h-1.5 rounded-full bg-yellow-500 pulse"></span>
-                    <span id="stat-pending" class="font-semibold text-yellow-600">0</span>
-                    <span class="text-yellow-600">pending</span>
-                </div>
-                <div class="flex items-center space-x-1">
-                    <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                    <span id="stat-critical" class="font-semibold text-red-600">0</span>
-                </div>
-                <div class="flex items-center space-x-1">
-                    <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>
-                    <span id="stat-safe" class="font-semibold text-green-600">0</span>
+            <div class="p-4 border-b border-slate-100">
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="bg-slate-50 rounded-lg p-3 text-center">
+                        <div id="stat-total" class="text-2xl font-bold text-slate-900">0</div>
+                        <div class="text-xs text-slate-400">Events</div>
+                    </div>
+                    <div id="pending-card" class="bg-amber-50 rounded-lg p-3 text-center hidden">
+                        <div id="stat-pending" class="text-2xl font-bold text-amber-600">0</div>
+                        <div class="text-xs text-amber-600">Pending</div>
+                    </div>
+                    <div class="bg-red-50 rounded-lg p-3 text-center">
+                        <div id="stat-critical" class="text-2xl font-bold text-red-600">0</div>
+                        <div class="text-xs text-red-500">Critical</div>
+                    </div>
+                    <div class="bg-emerald-50 rounded-lg p-3 text-center">
+                        <div id="stat-safe" class="text-2xl font-bold text-emerald-600">0</div>
+                        <div class="text-xs text-emerald-500">Safe</div>
+                    </div>
                 </div>
             </div>
 
-            <!-- Auto-approve controls -->
-            <div class="flex items-center space-x-2">
-                <select id="auto-approve-select" class="border border-gray-200 rounded px-2 py-1" onchange="setAutoApprove()">
-                    <option value="none">Manual Approval</option>
-                    <option value="30min">Auto-approve 30 min</option>
-                    <option value="1hour">Auto-approve 1 hour</option>
-                    <option value="2hours">Auto-approve 2 hours</option>
-                    <option value="session">Auto-approve this session</option>
+            <!-- Filters -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                <!-- Search -->
+                <div>
+                    <div class="relative">
+                        <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <input type="text" id="search-input" placeholder="Search events..."
+                            class="w-full pl-10 pr-4 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent">
+                    </div>
+                </div>
+
+                <!-- Risk Filter -->
+                <div>
+                    <button onclick="toggleFilter('risk')" class="flex items-center justify-between w-full text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
+                        <span>Risk Level</span>
+                        <svg class="w-4 h-4 transform transition-transform" id="risk-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div id="risk-filters" class="space-y-1">
+                        <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" class="risk-filter rounded text-red-500 focus:ring-red-500" value="critical" checked>
+                            <span class="badge badge-critical">Critical</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" class="risk-filter rounded text-orange-500 focus:ring-orange-500" value="high" checked>
+                            <span class="badge badge-high">High</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" class="risk-filter rounded text-yellow-500 focus:ring-yellow-500" value="medium" checked>
+                            <span class="badge badge-medium">Medium</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" class="risk-filter rounded text-slate-400 focus:ring-slate-400" value="low" checked>
+                            <span class="badge badge-low">Low</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Agent Filter -->
+                <div>
+                    <button onclick="toggleFilter('agent')" class="flex items-center justify-between w-full text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
+                        <span>Agent</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div id="agent-filters" class="space-y-1">
+                        <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" class="agent-filter rounded" value="claude" checked>
+                            <span class="badge agent-claude">Claude</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" class="agent-filter rounded" value="gemini" checked>
+                            <span class="badge agent-gemini">Gemini</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" class="agent-filter rounded" value="openai" checked>
+                            <span class="badge agent-openai">OpenAI</span>
+                        </label>
+                        <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer">
+                            <input type="checkbox" class="agent-filter rounded" value="other" checked>
+                            <span class="badge agent-other">Other</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Tools -->
+                <div>
+                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Tools</div>
+                    <div id="tool-filters" class="space-y-1"></div>
+                </div>
+            </div>
+
+            <!-- Auto-approve -->
+            <div class="p-4 border-t border-slate-100 bg-slate-50">
+                <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 block">Auto-approve</label>
+                <select id="auto-approve-select" class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-500" onchange="setAutoApprove()">
+                    <option value="none">Manual only</option>
+                    <option value="30min">Allow for 30 min</option>
+                    <option value="1hour">Allow for 1 hour</option>
+                    <option value="session">Allow this session</option>
                 </select>
-                <button onclick="clearAutoApprove()" class="text-[10px] text-gray-500 hover:text-red-500 px-2 py-1 border border-gray-200 rounded">
-                    Clear Rules
-                </button>
             </div>
-        </div>
-    </header>
-
-    <!-- Pending Approvals Banner -->
-    <div id="pending-banner" class="hidden bg-yellow-50 border-b border-yellow-200">
-        <div class="px-4 py-2">
-            <div class="flex items-center justify-between mb-2">
-                <div class="flex items-center space-x-2">
-                    <span class="text-yellow-600 font-semibold text-sm">⏳ Pending Approvals</span>
-                    <span id="pending-count" class="bg-yellow-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span>
-                </div>
-                <div class="flex items-center space-x-2">
-                    <button onclick="approveAll()" class="text-[10px] bg-green-500 hover:bg-green-600 text-white px-2 py-1 rounded font-medium">
-                        ✓ Approve All
-                    </button>
-                    <button onclick="denyAll()" class="text-[10px] bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded font-medium">
-                        ✗ Deny All
-                    </button>
-                </div>
-            </div>
-            <div id="pending-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
-        </div>
-    </div>
-
-    <div class="flex">
-        <!-- Filters -->
-        <aside class="w-44 bg-white border-r border-gray-200 p-3 overflow-y-auto flex-shrink-0" style="height: calc(100vh - 37px);">
-            <!-- Search -->
-            <div class="mb-3">
-                <label class="text-[10px] font-medium text-gray-500 uppercase">Search</label>
-                <input type="text" id="search-input" placeholder="Filter..."
-                    class="w-full mt-1 px-2 py-1 border border-gray-200 rounded text-[11px] focus:outline-none focus:border-blue-400">
-            </div>
-
-            <!-- Risk Level -->
-            <div class="mb-3">
-                <label class="text-[10px] font-medium text-gray-500 uppercase">Risk</label>
-                <div class="mt-1 space-y-0.5">
-                    <label class="flex items-center space-x-1.5 cursor-pointer text-[11px]">
-                        <input type="checkbox" class="risk-filter w-3 h-3" value="critical" checked>
-                        <span class="badge badge-critical">CRIT</span>
-                    </label>
-                    <label class="flex items-center space-x-1.5 cursor-pointer text-[11px]">
-                        <input type="checkbox" class="risk-filter w-3 h-3" value="high" checked>
-                        <span class="badge badge-high">HIGH</span>
-                    </label>
-                    <label class="flex items-center space-x-1.5 cursor-pointer text-[11px]">
-                        <input type="checkbox" class="risk-filter w-3 h-3" value="medium" checked>
-                        <span class="badge badge-medium">MED</span>
-                    </label>
-                    <label class="flex items-center space-x-1.5 cursor-pointer text-[11px]">
-                        <input type="checkbox" class="risk-filter w-3 h-3" value="low" checked>
-                        <span class="badge badge-low">LOW</span>
-                    </label>
-                </div>
-            </div>
-
-            <!-- Approval Status -->
-            <div class="mb-3">
-                <label class="text-[10px] font-medium text-gray-500 uppercase">Status</label>
-                <div class="mt-1 space-y-0.5">
-                    <label class="flex items-center space-x-1.5 cursor-pointer text-[11px]">
-                        <input type="checkbox" class="status-filter w-3 h-3" value="pending" checked>
-                        <span class="badge badge-pending">PENDING</span>
-                    </label>
-                    <label class="flex items-center space-x-1.5 cursor-pointer text-[11px]">
-                        <input type="checkbox" class="status-filter w-3 h-3" value="approved" checked>
-                        <span class="badge badge-approved">APPROVED</span>
-                    </label>
-                    <label class="flex items-center space-x-1.5 cursor-pointer text-[11px]">
-                        <input type="checkbox" class="status-filter w-3 h-3" value="auto_approved" checked>
-                        <span class="text-gray-500">Auto</span>
-                    </label>
-                    <label class="flex items-center space-x-1.5 cursor-pointer text-[11px]">
-                        <input type="checkbox" class="status-filter w-3 h-3" value="denied" checked>
-                        <span class="badge badge-denied">DENIED</span>
-                    </label>
-                </div>
-            </div>
-
-            <!-- Agent -->
-            <div class="mb-3">
-                <label class="text-[10px] font-medium text-gray-500 uppercase">Agent</label>
-                <div class="mt-1 space-y-0.5">
-                    <label class="flex items-center space-x-1.5 cursor-pointer text-[11px]">
-                        <input type="checkbox" class="agent-filter w-3 h-3" value="claude" checked>
-                        <span class="agent-badge agent-claude">Claude</span>
-                    </label>
-                    <label class="flex items-center space-x-1.5 cursor-pointer text-[11px]">
-                        <input type="checkbox" class="agent-filter w-3 h-3" value="gemini" checked>
-                        <span class="agent-badge agent-gemini">Gemini</span>
-                    </label>
-                    <label class="flex items-center space-x-1.5 cursor-pointer text-[11px]">
-                        <input type="checkbox" class="agent-filter w-3 h-3" value="openai" checked>
-                        <span class="agent-badge agent-openai">OpenAI</span>
-                    </label>
-                    <label class="flex items-center space-x-1.5 cursor-pointer text-[11px]">
-                        <input type="checkbox" class="agent-filter w-3 h-3" value="other" checked>
-                        <span class="agent-badge agent-other">Other</span>
-                    </label>
-                </div>
-            </div>
-
-            <!-- Tools -->
-            <div class="mb-3">
-                <label class="text-[10px] font-medium text-gray-500 uppercase">Tools</label>
-                <div id="tool-filters" class="mt-1 space-y-0.5 text-[11px]"></div>
-            </div>
-
-            <button onclick="clearFilters()" class="w-full text-[10px] text-gray-500 hover:text-gray-700 py-1 border border-gray-200 rounded">
-                Clear Filters
-            </button>
         </aside>
 
-        <!-- Main Log -->
-        <main class="flex-1 bg-white border-r border-gray-200">
-            <div class="px-3 py-1 border-b border-gray-100 bg-gray-50 flex justify-between">
-                <span id="filter-status" class="text-[10px] text-gray-500">All events</span>
-                <span id="event-count" class="text-[10px] text-gray-400">0</span>
-            </div>
-            <div id="events-list" class="divide-y divide-gray-50 overflow-y-auto" style="height: calc(100vh - 61px);"></div>
-        </main>
-
-        <!-- Right Sidebar -->
-        <aside class="w-52 bg-gray-50 overflow-y-auto flex-shrink-0" style="height: calc(100vh - 37px);">
-            <!-- Chart -->
-            <div class="p-3 border-b border-gray-200">
-                <div class="text-[10px] font-medium text-gray-500 uppercase mb-1">Activity</div>
-                <div class="h-14"><canvas id="activityChart"></canvas></div>
-            </div>
-
-            <!-- Active Rules -->
-            <div class="p-3 border-b border-gray-200">
-                <div class="text-[10px] font-medium text-gray-500 uppercase mb-1">Auto-Approve Rules</div>
-                <div id="rules-list" class="space-y-1 text-[10px]">
-                    <div class="text-gray-400">No active rules</div>
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <!-- Pending Approvals -->
+            <div id="pending-banner" class="bg-gradient-to-r from-amber-50 to-orange-50 border-b border-amber-200 hidden animate-slideDown">
+                <div class="px-6 py-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center">
+                                <span class="text-amber-600">⏳</span>
+                            </div>
+                            <div>
+                                <div class="font-semibold text-amber-900">Pending Approvals</div>
+                                <div class="text-xs text-amber-600"><span id="pending-count">0</span> commands waiting</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="approveAll()" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-medium rounded-lg transition-colors flex items-center space-x-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                <span>Approve All</span>
+                            </button>
+                            <button onclick="denyAll()" class="px-4 py-2 bg-white hover:bg-red-50 text-red-600 text-sm font-medium rounded-lg border border-red-200 transition-colors">
+                                Deny All
+                            </button>
+                        </div>
+                    </div>
+                    <div id="pending-list" class="space-y-2 max-h-40 overflow-y-auto"></div>
                 </div>
             </div>
 
-            <!-- Repos -->
-            <div class="p-3 border-b border-gray-200">
-                <div class="text-[10px] font-medium text-gray-500 uppercase mb-1">Repos</div>
-                <div id="repos-list" class="space-y-1 text-[10px]"></div>
+            <!-- Timeline Header -->
+            <div class="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <h2 class="font-semibold text-slate-900">Event Timeline</h2>
+                    <span id="event-count" class="text-sm text-slate-400">0 events</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="setView('timeline')" id="btn-timeline" class="px-3 py-1.5 text-sm font-medium rounded-lg bg-violet-100 text-violet-700">Timeline</button>
+                    <button onclick="setView('compact')" id="btn-compact" class="px-3 py-1.5 text-sm font-medium rounded-lg text-slate-500 hover:bg-slate-100">Compact</button>
+                </div>
             </div>
 
-            <!-- Legend -->
-            <div class="p-3 bg-gray-100">
-                <div class="text-[10px] font-medium text-gray-500 uppercase mb-1">Legend</div>
-                <div class="space-y-0.5 text-[9px] text-gray-600">
-                    <div>🚨 Critical: rm -rf, curl|sh</div>
-                    <div>⚠️ High: sudo, .env, .ssh</div>
-                    <div>⚡ Med: pip install</div>
+            <!-- Events -->
+            <div id="events-container" class="flex-1 overflow-y-auto bg-white">
+                <div id="events-list" class="p-6"></div>
+            </div>
+        </main>
+
+        <!-- Right Panel - Activity -->
+        <aside class="w-72 bg-white border-l border-slate-200 flex flex-col">
+            <div class="p-4 border-b border-slate-100">
+                <h3 class="font-semibold text-slate-900 mb-3">Activity</h3>
+                <div class="h-32"><canvas id="activityChart"></canvas></div>
+            </div>
+            <div class="p-4 border-b border-slate-100 flex-1 overflow-y-auto">
+                <h3 class="font-semibold text-slate-900 mb-3">Repositories</h3>
+                <div id="repos-list" class="space-y-2"></div>
+            </div>
+            <div class="p-4 bg-slate-50">
+                <h3 class="font-semibold text-slate-900 mb-2 text-sm">Risk Legend</h3>
+                <div class="space-y-1.5 text-xs">
+                    <div class="flex items-center space-x-2"><div class="w-3 h-3 rounded-full bg-red-500"></div><span class="text-slate-600">Critical - rm -rf, curl|sh</span></div>
+                    <div class="flex items-center space-x-2"><div class="w-3 h-3 rounded-full bg-orange-500"></div><span class="text-slate-600">High - sudo, credentials</span></div>
+                    <div class="flex items-center space-x-2"><div class="w-3 h-3 rounded-full bg-yellow-500"></div><span class="text-slate-600">Medium - pip install</span></div>
+                    <div class="flex items-center space-x-2"><div class="w-3 h-3 rounded-full bg-slate-400"></div><span class="text-slate-600">Low - safe operations</span></div>
                 </div>
             </div>
         </aside>
@@ -341,211 +352,253 @@
     <script>
         const API = window.location.origin + '/api';
         let allEvents = [];
+        let filteredEvents = [];
         let pendingApprovals = [];
         let activityChart = null;
         let tools = new Set();
+        let currentView = 'timeline';
 
-        function formatTime(ts) {
-            return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        }
-
+        // Utilities
+        function formatTime(ts) { return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+        function formatDate(ts) { return new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' }); }
         function truncate(t, l = 80) { return t?.length > l ? t.substring(0, l) + '...' : t || ''; }
         function shortPath(p) { if (!p) return ''; const a = p.split('/'); return a.length > 2 ? a.slice(-2).join('/') : p; }
         function getAgent(t) { if (!t) return 'other'; const l = t.toLowerCase(); if (l.includes('claude')) return 'claude'; if (l.includes('gemini')) return 'gemini'; if (l.includes('openai') || l.includes('gpt')) return 'openai'; return 'other'; }
+        function getAgentLabel(t) { const a = getAgent(t); return { claude: 'Claude', gemini: 'Gemini', openai: 'OpenAI', other: t || 'Agent' }[a]; }
 
-        function getStatusBadge(status) {
-            const b = {
-                pending: '<span class="badge badge-pending">PENDING</span>',
-                approved: '<span class="badge badge-approved">OK</span>',
-                denied: '<span class="badge badge-denied">DENIED</span>',
-                auto_approved: ''
-            };
-            return b[status] || '';
+        // Toast notifications
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = { success: 'bg-emerald-500', error: 'bg-red-500', warning: 'bg-amber-500' };
+            toast.className = `toast ${colors[type]} text-white px-4 py-3 rounded-lg shadow-lg text-sm font-medium`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
         }
 
-        function renderEvent(e, idx) {
+        // View toggle
+        function setView(view) {
+            currentView = view;
+            document.getElementById('btn-timeline').className = view === 'timeline'
+                ? 'px-3 py-1.5 text-sm font-medium rounded-lg bg-violet-100 text-violet-700'
+                : 'px-3 py-1.5 text-sm font-medium rounded-lg text-slate-500 hover:bg-slate-100';
+            document.getElementById('btn-compact').className = view === 'compact'
+                ? 'px-3 py-1.5 text-sm font-medium rounded-lg bg-violet-100 text-violet-700'
+                : 'px-3 py-1.5 text-sm font-medium rounded-lg text-slate-500 hover:bg-slate-100';
+            renderEvents();
+        }
+
+        // Render timeline view
+        function renderTimelineEvent(e, idx, isFirst) {
             const ctx = e.repo_name || shortPath(e.working_dir);
             return `
-                <div class="log-row ${e.risk_level} px-3 py-1.5 flex items-center space-x-2 text-[11px]" onclick="openModal(${idx})">
-                    <span class="mono text-[9px] text-gray-400 w-14 flex-shrink-0">${formatTime(e.timestamp)}</span>
-                    <span class="badge badge-${e.risk_level}">${e.risk_level.substring(0,4)}</span>
-                    ${getStatusBadge(e.approval_status)}
-                    <span class="agent-badge agent-${getAgent(e.agent_type)}">${getAgent(e.agent_type)}</span>
-                    <span class="mono text-blue-600 font-medium w-10 flex-shrink-0">${e.tool_name}</span>
-                    ${ctx ? `<span class="text-purple-600 text-[9px] bg-purple-50 px-1 rounded">${truncate(ctx,15)}</span>` : ''}
-                    <span class="mono text-gray-600 flex-1 truncate">${truncate(e.tool_input, 70)}</span>
-                </div>
-            `;
-        }
-
-        // Modal functions
-        let filteredEvents = [];
-
-        function openModal(idx) {
-            const e = filteredEvents[idx];
-            if (!e) return;
-
-            document.getElementById('modal-risk-badge').innerHTML = `<span class="badge badge-${e.risk_level}">${e.risk_level.toUpperCase()}</span>`;
-            document.getElementById('modal-status-badge').innerHTML = getStatusBadge(e.approval_status);
-            document.getElementById('modal-tool').textContent = e.tool_name;
-            document.getElementById('modal-input').textContent = e.tool_input || '(empty)';
-            document.getElementById('modal-timestamp').textContent = new Date(e.timestamp).toLocaleString();
-            document.getElementById('modal-agent').innerHTML = `<span class="agent-badge agent-${getAgent(e.agent_type)}">${e.agent_type || 'unknown'}</span>`;
-            document.getElementById('modal-repo').textContent = e.repo_name || '-';
-            document.getElementById('modal-branch').textContent = e.branch || '-';
-            document.getElementById('modal-workdir').textContent = e.working_dir || '-';
-            document.getElementById('modal-user').textContent = e.user || '-';
-            document.getElementById('modal-session').textContent = e.session_id || '-';
-            document.getElementById('modal-id').textContent = e.id;
-
-            const reasonsEl = document.getElementById('modal-reasons');
-            const reasonsSection = document.getElementById('modal-reasons-section');
-            if (e.risk_reasons && e.risk_reasons.length > 0) {
-                reasonsSection.classList.remove('hidden');
-                reasonsEl.innerHTML = e.risk_reasons.map(r =>
-                    `<div class="text-sm px-2 py-1 rounded ${e.risk_level === 'critical' ? 'bg-red-100 text-red-800' : e.risk_level === 'high' ? 'bg-orange-100 text-orange-800' : 'bg-yellow-100 text-yellow-800'}">${r}</div>`
-                ).join('');
-            } else {
-                reasonsSection.classList.add('hidden');
-            }
-
-            document.getElementById('detail-modal').classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-        }
-
-        function closeModal() {
-            document.getElementById('detail-modal').classList.add('hidden');
-            document.body.style.overflow = '';
-        }
-
-        // Close on Escape key
-        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
-
-        function renderPendingCard(p) {
-            return `
-                <div class="approval-card bg-white rounded-lg p-2 border border-yellow-300 shadow-sm">
-                    <div class="flex items-start justify-between">
-                        <div class="flex-1">
-                            <div class="flex items-center space-x-1.5 mb-1">
-                                <span class="badge badge-${p.risk_level}">${p.risk_level}</span>
-                                <span class="mono text-blue-600 font-semibold text-[11px]">${p.tool_name}</span>
-                                ${p.repo_name ? `<span class="text-purple-600 text-[9px]">${p.repo_name}</span>` : ''}
+                <div class="flex items-start space-x-4 ${isFirst ? '' : 'mt-4'}">
+                    <div class="timeline-dot ${e.risk_level} flex-shrink-0 mt-1"></div>
+                    <div class="flex-1 log-row ${e.risk_level} bg-white rounded-lg border border-slate-100 p-3 hover:border-slate-200 hover:shadow-sm" onclick="openModal(${idx})">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center space-x-2">
+                                <span class="badge badge-${e.risk_level}">${e.risk_level}</span>
+                                <span class="font-medium text-slate-900">${e.tool_name}</span>
+                                <span class="badge agent-${getAgent(e.agent_type)}">${getAgentLabel(e.agent_type)}</span>
+                                ${ctx ? `<span class="text-xs text-violet-600 bg-violet-50 px-2 py-0.5 rounded">${ctx}</span>` : ''}
                             </div>
-                            <div class="mono text-[10px] text-gray-700 break-all">${truncate(p.tool_input, 100)}</div>
-                            <div class="text-[9px] text-gray-500 mt-1">${p.risk_reasons?.join(' ') || ''}</div>
+                            <span class="text-xs text-slate-400">${formatTime(e.timestamp)}</span>
                         </div>
-                        <div class="flex items-center space-x-1 ml-2">
-                            <select id="auto-${p.id}" class="border rounded px-1 py-0.5 text-[9px]">
-                                <option value="none">Once</option>
-                                <option value="30min">+30m</option>
-                                <option value="1hour">+1h</option>
-                                <option value="session">Session</option>
-                            </select>
-                            <button onclick="approveOne(${p.id})" class="bg-green-500 hover:bg-green-600 text-white px-2 py-1 rounded text-[10px] font-medium">✓</button>
-                            <button onclick="denyOne(${p.id})" class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-[10px] font-medium">✗</button>
-                        </div>
+                        <div class="mono text-sm text-slate-600 break-all">${truncate(e.tool_input, 120)}</div>
+                        ${e.risk_reasons?.length ? `<div class="mt-2 text-xs text-slate-500">${e.risk_reasons[0]}</div>` : ''}
                     </div>
                 </div>
             `;
         }
 
+        // Render compact view
+        function renderCompactEvent(e, idx) {
+            const ctx = e.repo_name || shortPath(e.working_dir);
+            return `
+                <div class="log-row ${e.risk_level} px-4 py-2 flex items-center space-x-3 text-sm border-b border-slate-50" onclick="openModal(${idx})">
+                    <span class="mono text-xs text-slate-400 w-16">${formatTime(e.timestamp)}</span>
+                    <span class="badge badge-${e.risk_level} w-16 text-center">${e.risk_level.slice(0,4)}</span>
+                    <span class="badge agent-${getAgent(e.agent_type)} w-16 text-center">${getAgent(e.agent_type)}</span>
+                    <span class="mono text-violet-600 font-medium w-14">${e.tool_name}</span>
+                    ${ctx ? `<span class="text-xs text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">${truncate(ctx, 12)}</span>` : ''}
+                    <span class="mono text-slate-600 flex-1 truncate">${truncate(e.tool_input, 60)}</span>
+                </div>
+            `;
+        }
+
+        // Render events
+        function renderEvents() {
+            const el = document.getElementById('events-list');
+
+            if (filteredEvents.length === 0) {
+                el.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-20 text-slate-400">
+                        <svg class="w-16 h-16 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <div class="text-lg font-medium">No events yet</div>
+                        <div class="text-sm">Events will appear here in real-time</div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (currentView === 'timeline') {
+                // Group by time
+                let lastDate = '';
+                let html = '';
+                filteredEvents.forEach((e, idx) => {
+                    const date = formatDate(e.timestamp);
+                    if (date !== lastDate) {
+                        if (lastDate) html += '</div>';
+                        html += `<div class="timeline-group mb-6"><div class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4 pl-7">${date}</div>`;
+                        lastDate = date;
+                    }
+                    html += renderTimelineEvent(e, idx, idx === 0);
+                });
+                html += '</div>';
+                el.innerHTML = html;
+            } else {
+                el.innerHTML = filteredEvents.map((e, i) => renderCompactEvent(e, i)).join('');
+            }
+
+            document.getElementById('event-count').textContent = `${filteredEvents.length} events`;
+        }
+
+        // Render pending
+        function renderPending(p) {
+            return `
+                <div class="flex items-center justify-between bg-white rounded-lg p-3 border border-amber-200 animate-slideUp">
+                    <div class="flex items-center space-x-3">
+                        <span class="badge badge-${p.risk_level}">${p.risk_level}</span>
+                        <span class="font-medium text-slate-900">${p.tool_name}</span>
+                        <span class="mono text-sm text-slate-500">${truncate(p.tool_input, 40)}</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <select id="auto-${p.id}" class="text-xs border rounded px-2 py-1">
+                            <option value="none">Once</option>
+                            <option value="30min">+30m</option>
+                            <option value="1hour">+1h</option>
+                        </select>
+                        <button onclick="approveOne(${p.id})" class="w-8 h-8 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg flex items-center justify-center">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                        </button>
+                        <button onclick="denyOne(${p.id})" class="w-8 h-8 bg-white hover:bg-red-50 text-red-500 border border-red-200 rounded-lg flex items-center justify-center">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Filters
         function applyFilters() {
             const search = document.getElementById('search-input').value.toLowerCase();
             const risks = [...document.querySelectorAll('.risk-filter:checked')].map(c => c.value);
-            const statuses = [...document.querySelectorAll('.status-filter:checked')].map(c => c.value);
             const agents = [...document.querySelectorAll('.agent-filter:checked')].map(c => c.value);
             const toolFilters = [...document.querySelectorAll('.tool-filter:checked')].map(c => c.value);
 
             filteredEvents = allEvents.filter(e => {
                 if (search && !JSON.stringify(e).toLowerCase().includes(search)) return false;
                 if (!risks.includes(e.risk_level)) return false;
-                if (!statuses.includes(e.approval_status || 'auto_approved')) return false;
                 if (!agents.includes(getAgent(e.agent_type))) return false;
                 if (toolFilters.length > 0 && !toolFilters.includes(e.tool_name)) return false;
                 return true;
             });
 
-            const el = document.getElementById('events-list');
-            el.innerHTML = filteredEvents.length ? filteredEvents.map((e, i) => renderEvent(e, i)).join('') : '<div class="p-6 text-center text-gray-400 text-[11px]">No events</div>';
-            document.getElementById('event-count').textContent = `${filteredEvents.length} events`;
+            renderEvents();
         }
 
-        function clearFilters() {
-            document.getElementById('search-input').value = '';
-            document.querySelectorAll('.risk-filter, .status-filter, .agent-filter, .tool-filter').forEach(c => c.checked = true);
-            applyFilters();
+        function toggleFilter(id) {
+            const el = document.getElementById(`${id}-filters`);
+            el.classList.toggle('hidden');
         }
 
-        // Approval actions
+        // Modal
+        function openModal(idx) {
+            const e = filteredEvents[idx];
+            if (!e) return;
+
+            document.getElementById('modal-risk-badge').innerHTML = `<span class="badge badge-${e.risk_level}">${e.risk_level.toUpperCase()}</span>`;
+            document.getElementById('modal-status-badge').innerHTML = e.approval_status === 'pending' ? '<span class="badge badge-pending">PENDING</span>' : '';
+            document.getElementById('modal-tool').textContent = e.tool_name;
+            document.getElementById('modal-input').textContent = e.tool_input || '(empty)';
+            document.getElementById('modal-timestamp').textContent = new Date(e.timestamp).toLocaleString();
+            document.getElementById('modal-agent').innerHTML = `<span class="badge agent-${getAgent(e.agent_type)}">${e.agent_type || 'unknown'}</span>`;
+            document.getElementById('modal-repo').textContent = e.repo_name || '-';
+            document.getElementById('modal-workdir').textContent = e.working_dir || '-';
+
+            const reasonsEl = document.getElementById('modal-reasons');
+            const reasonsSection = document.getElementById('modal-reasons-section');
+            if (e.risk_reasons?.length) {
+                reasonsSection.classList.remove('hidden');
+                reasonsEl.innerHTML = e.risk_reasons.map(r =>
+                    `<div class="text-sm px-3 py-2 rounded-lg ${e.risk_level === 'critical' ? 'bg-red-50 text-red-700' : e.risk_level === 'high' ? 'bg-orange-50 text-orange-700' : 'bg-amber-50 text-amber-700'}">${r}</div>`
+                ).join('');
+            } else {
+                reasonsSection.classList.add('hidden');
+            }
+
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+        }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+        // Approvals
         async function approveOne(id) {
-            const autoApprove = document.getElementById(`auto-${id}`)?.value || 'none';
+            const auto = document.getElementById(`auto-${id}`)?.value || 'none';
             await fetch(`${API}/events/${id}/approve`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'approve', auto_approve: autoApprove })
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'approve', auto_approve: auto })
             });
-            fetchPending();
-            fetchEvents();
+            showToast('Command approved', 'success');
+            fetchPending(); fetchEvents();
         }
 
         async function denyOne(id) {
             await fetch(`${API}/events/${id}/approve`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action: 'deny' })
             });
-            fetchPending();
-            fetchEvents();
+            showToast('Command denied', 'warning');
+            fetchPending(); fetchEvents();
         }
 
         async function approveAll() {
             for (const p of pendingApprovals) {
                 await fetch(`${API}/events/${p.id}/approve`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action: 'approve', auto_approve: 'none' })
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'approve' })
                 });
             }
-            fetchPending();
-            fetchEvents();
+            showToast(`${pendingApprovals.length} commands approved`, 'success');
+            fetchPending(); fetchEvents();
         }
 
         async function denyAll() {
             for (const p of pendingApprovals) {
                 await fetch(`${API}/events/${p.id}/approve`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ action: 'deny' })
                 });
             }
-            fetchPending();
-            fetchEvents();
+            showToast(`${pendingApprovals.length} commands denied`, 'warning');
+            fetchPending(); fetchEvents();
         }
 
         async function setAutoApprove() {
             const duration = document.getElementById('auto-approve-select').value;
             if (duration === 'none') return;
-
             await fetch(`${API}/approval-rules`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ duration })
             });
-            fetchRules();
+            showToast(`Auto-approve enabled for ${duration}`, 'success');
         }
 
-        async function clearAutoApprove() {
-            await fetch(`${API}/approval-rules`, { method: 'DELETE' });
-            document.getElementById('auto-approve-select').value = 'none';
-            fetchRules();
-        }
-
-        async function deleteRule(id) {
-            await fetch(`${API}/approval-rules/${id}`, { method: 'DELETE' });
-            fetchRules();
-        }
-
-        // Fetch functions
+        // Fetch data
         async function fetchStats() {
             const r = await fetch(`${API}/stats`);
             const s = await r.json();
@@ -554,10 +607,10 @@
             document.getElementById('stat-safe').textContent = (s.risk_breakdown?.low || 0) + (s.risk_breakdown?.medium || 0);
 
             if (s.pending_approvals > 0) {
-                document.getElementById('pending-stat').classList.remove('hidden');
+                document.getElementById('pending-card').classList.remove('hidden');
                 document.getElementById('stat-pending').textContent = s.pending_approvals;
             } else {
-                document.getElementById('pending-stat').classList.add('hidden');
+                document.getElementById('pending-card').classList.add('hidden');
             }
         }
 
@@ -574,7 +627,6 @@
         async function fetchPending() {
             const r = await fetch(`${API}/pending`);
             pendingApprovals = await r.json();
-
             const banner = document.getElementById('pending-banner');
             const list = document.getElementById('pending-list');
             const count = document.getElementById('pending-count');
@@ -582,35 +634,18 @@
             if (pendingApprovals.length > 0) {
                 banner.classList.remove('hidden');
                 count.textContent = pendingApprovals.length;
-                list.innerHTML = pendingApprovals.map(renderPendingCard).join('');
+                list.innerHTML = pendingApprovals.map(renderPending).join('');
             } else {
                 banner.classList.add('hidden');
-            }
-        }
-
-        async function fetchRules() {
-            const r = await fetch(`${API}/approval-rules`);
-            const rules = await r.json();
-            const el = document.getElementById('rules-list');
-
-            if (rules.length > 0) {
-                el.innerHTML = rules.map(rule => `
-                    <div class="flex items-center justify-between bg-white p-1.5 rounded border">
-                        <span class="text-green-600 font-medium">${rule.rule_type}</span>
-                        <button onclick="deleteRule(${rule.id})" class="text-red-400 hover:text-red-600">✕</button>
-                    </div>
-                `).join('');
-            } else {
-                el.innerHTML = '<div class="text-gray-400">No rules</div>';
             }
         }
 
         function updateToolFilters() {
             const el = document.getElementById('tool-filters');
             el.innerHTML = [...tools].sort().map(t => `
-                <label class="flex items-center space-x-1.5 cursor-pointer">
-                    <input type="checkbox" class="tool-filter w-3 h-3" value="${t}" checked onchange="applyFilters()">
-                    <span class="mono text-gray-700">${t}</span>
+                <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-slate-50 cursor-pointer">
+                    <input type="checkbox" class="tool-filter rounded" value="${t}" checked onchange="applyFilters()">
+                    <span class="mono text-sm text-slate-700">${t}</span>
                 </label>
             `).join('');
         }
@@ -619,13 +654,21 @@
             const repos = {};
             allEvents.forEach(e => {
                 const k = e.repo_name || shortPath(e.working_dir) || 'unknown';
-                if (!repos[k]) repos[k] = 0;
-                repos[k]++;
+                if (!repos[k]) repos[k] = { count: 0, risky: 0 };
+                repos[k].count++;
+                if (['high', 'critical'].includes(e.risk_level)) repos[k].risky++;
             });
             const el = document.getElementById('repos-list');
-            el.innerHTML = Object.entries(repos).slice(0,5).map(([n,c]) =>
-                `<div class="flex justify-between"><span class="mono truncate">${truncate(n,15)}</span><span class="text-gray-400">${c}</span></div>`
-            ).join('') || '<div class="text-gray-400">No data</div>';
+            const entries = Object.entries(repos).sort((a, b) => b[1].count - a[1].count).slice(0, 6);
+            el.innerHTML = entries.map(([n, d]) => `
+                <div class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50">
+                    <span class="mono text-sm text-slate-700 truncate">${truncate(n, 20)}</span>
+                    <div class="flex items-center space-x-2">
+                        ${d.risky > 0 ? `<span class="text-xs text-red-500 font-medium">${d.risky}</span>` : ''}
+                        <span class="text-xs text-slate-400">${d.count}</span>
+                    </div>
+                </div>
+            `).join('') || '<div class="text-sm text-slate-400">No repos yet</div>';
         }
 
         function updateChart() {
@@ -638,30 +681,34 @@
             });
             activityChart.data.labels = Object.keys(groups);
             activityChart.data.datasets[0].data = Object.values(groups).map(g => g.c);
-            activityChart.data.datasets[0].backgroundColor = Object.values(groups).map(g => g.r === 'critical' ? '#dc2626' : g.r === 'high' ? '#ea580c' : '#10b981');
+            activityChart.data.datasets[0].backgroundColor = Object.values(groups).map(g =>
+                g.r === 'critical' ? '#dc2626' : g.r === 'high' ? '#f97316' : '#10b981'
+            );
             activityChart.update('none');
         }
 
         function initChart() {
             activityChart = new Chart(document.getElementById('activityChart').getContext('2d'), {
                 type: 'bar',
-                data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderRadius: 2 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } } }
+                data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderRadius: 4 }] },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { display: false }, y: { display: false, beginAtZero: true } }
+                }
             });
         }
 
         // Event listeners
         document.getElementById('search-input').addEventListener('keyup', applyFilters);
-        document.querySelectorAll('.risk-filter, .status-filter, .agent-filter').forEach(c => c.addEventListener('change', applyFilters));
+        document.querySelectorAll('.risk-filter, .agent-filter').forEach(c => c.addEventListener('change', applyFilters));
 
         // Init
         initChart();
         fetchStats();
         fetchEvents();
         fetchPending();
-        fetchRules();
-
-        setInterval(() => { fetchStats(); fetchEvents(); fetchPending(); fetchRules(); }, 2000);
+        setInterval(() => { fetchStats(); fetchEvents(); fetchPending(); }, 2000);
     </script>
 </body>
 </html>
